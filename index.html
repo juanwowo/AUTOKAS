@@ -253,41 +253,72 @@
               Simpan Semua ✓
             </button>
           </div>
-          <div id="csv-preview-list" class="max-h-60 overflow-y-auto space-y-2"></div>
+          <div id="csv-preview-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
         </div>
       </div>
     </section>
 
     <!-- VIEW 3: SCAN STRUK / SCREENSHOT OCR -->
     <section id="view-scan" class="hidden space-y-4 animate-slide-up">
-      <div class="rounded-3xl bg-slate-900/90 border border-slate-800 p-4 space-y-4">
+      <div class="rounded-3xl bg-slate-900/90 border border-slate-800 p-4 space-y-3.5">
         <div>
-          <h2 class="text-sm font-bold text-white">Scan Struk Belanja / Screenshot Transfer</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Ambil foto struk minimarket (CU/GS25) atau screenshot KakaoPay/mutasi bank Korea untuk membaca nominal Won otomatis.</p>
+          <h2 class="text-sm font-bold text-white">Scan Struk atau Screenshot (KRW)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Mendukung screenshot KakaoPay, Toss, Coupang, mutasi bank Korea, maupun struk belanja.</p>
         </div>
 
-        <label class="flex flex-col items-center justify-center gap-2.5 p-6 rounded-2xl border-2 border-dashed border-indigo-500/40 hover:border-indigo-400 bg-slate-950/70 cursor-pointer transition">
-          <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-2xl">
-            📷
-          </div>
-          <span class="text-xs font-bold text-white">Ambil Foto / Pilih Screenshot</span>
-          <span class="text-[11px] text-slate-400 text-center">Mendukung struk bahasa Korea, Inggris & Indonesia</span>
-          <input type="file" id="ocr-image-input" accept="image/*" onchange="handleReceiptImage(event)" class="hidden" />
+        <label class="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-dashed border-slate-700 hover:border-indigo-500 bg-slate-950/60 cursor-pointer transition">
+          <span class="text-3xl">📸</span>
+          <span class="text-xs font-bold text-white">Pilih Screenshot / Foto Struk</span>
+          <span class="text-[11px] text-slate-400 text-center">Otomatis membaca nominal Won (₩/원) & keterangan toko</span>
+          <input type="file" id="receipt-file-input" accept="image/*" onchange="handleReceiptImage(event)" class="hidden" />
         </label>
 
-        <!-- Image Preview & OCR Progress -->
+        <!-- Preview Gambar & Status OCR -->
         <div id="ocr-workspace" class="hidden space-y-3">
-          <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 max-h-56 flex items-center justify-center">
-            <img id="ocr-preview-img" alt="Preview Struk" class="max-h-56 w-auto object-contain" />
+          <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 max-h-48 flex items-center justify-center">
+            <img id="ocr-preview-img" alt="Preview Struk" class="max-h-48 w-auto object-contain" />
           </div>
 
-          <div id="ocr-status" class="p-3 rounded-2xl bg-indigo-950/50 border border-indigo-500/30 text-xs text-indigo-200 flex items-center gap-2.5">
-            <span class="animate-spin">⏳</span>
-            <span id="ocr-status-text">Membaca teks & angka Won pada gambar...</span>
+          <div id="ocr-status" class="p-3 rounded-2xl bg-indigo-950/50 border border-indigo-500/30 text-xs text-indigo-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="animate-spin">⏳</span>
+                <span id="ocr-status-text">Memproses gambar & membaca tulisan Korea/angka...</span>
+              </div>
+              <span id="ocr-progress-pct" class="font-bold text-indigo-300">0%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+              <div id="ocr-progress-bar" class="h-full bg-indigo-500 transition-all duration-200" style="width: 5%"></div>
+            </div>
           </div>
 
-          <!-- Form Konfirmasi Hasil Scan -->
+          <!-- MULTI-TRANSAKSI MUTASI REKENING TERDETEKSI -->
+          <div id="ocr-batch-box" class="hidden space-y-3 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span id="ocr-batch-title" class="text-xs font-bold text-emerald-400">✨ 0 Transaksi Mutasi Terdeteksi</span>
+                <p class="text-[11px] text-slate-400">Angka sisa saldo (KRW) otomatis diabaikan. Hapus baris jika tidak perlu.</p>
+              </div>
+              <button type="button" onclick="saveAllOcrBatch()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow shrink-0">
+                Simpan Semua ✓
+              </button>
+            </div>
+            <div id="ocr-batch-list" class="space-y-2 max-h-80 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <!-- Form Konfirmasi Hasil Scan (Single Struk) -->
           <div id="ocr-result-form" class="hidden space-y-3 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">✨ Hasil Scan Screenshot</span>
+              <span id="ocr-detected-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Tinjau & Simpan</span>
+            </div>
+
+            <!-- Pilihan Chip Nominal jika ditemukan beberapa angka di screenshot -->
+            <div id="ocr-chips-container" class="hidden space-y-1.5">
+              <label class="block text-[11px] font-medium text-slate-400">Nominal Terdeteksi (Ketuk untuk memilih):</label>
+              <div id="ocr-amount-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
             <div class="grid grid-cols-2 gap-2">
               <button type="button" id="ocr-type-expense" onclick="setOcrType('expense')" class="py-2 rounded-xl text-xs font-bold bg-rose-600 text-white">Pengeluaran (-)</button>
               <button type="button" id="ocr-type-income" onclick="setOcrType('income')" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-400">Pemasukan (+)</button>
@@ -295,12 +326,15 @@
 
             <div>
               <label class="block text-[11px] font-medium text-slate-400 mb-1">Nominal Won (₩)</label>
-              <input type="number" id="ocr-amount" placeholder="0" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-indigo-500" />
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₩</span>
+                <input type="number" id="ocr-amount" inputmode="numeric" placeholder="0" class="w-full rounded-xl bg-slate-950 border border-slate-700 pl-8 pr-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-indigo-500" />
+              </div>
             </div>
 
             <div>
-              <label class="block text-[11px] font-medium text-slate-400 mb-1">Keterangan / Toko</label>
-              <input type="text" id="ocr-desc" placeholder="Contoh: GS25 / KakaoPay" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Keterangan / Nama Toko (Otomatis & Bisa Diedit)</label>
+              <input type="text" id="ocr-desc" placeholder="Contoh: GS25 / KakaoPay / Coupang" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
@@ -314,7 +348,15 @@
               </div>
             </div>
 
-            <button onclick="saveOcrTransaction()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg">
+            <!-- Teks Mentah OCR (Bisa diketuk untuk menyalin baris ke Keterangan) -->
+            <details class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3">
+              <summary class="text-[11px] font-semibold text-slate-400 cursor-pointer select-none">
+                📄 Lihat Teks Terbaca dari Gambar (Ketuk baris untuk pakai sebagai Keterangan)
+              </summary>
+              <div id="ocr-raw-lines" class="mt-2.5 space-y-1.5 max-h-40 overflow-y-auto"></div>
+            </details>
+
+            <button onclick="saveOcrTransaction()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 active:scale-[0.99] transition">
               Simpan Transaksi Hasil Scan ✓
             </button>
           </div>
@@ -470,54 +512,68 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI KATEGORI & STATE (KHUSUS KOREAN WON / KRW)
+    // 1. STATE, KATEGORI & UTILITAS DASAR
     // =========================================================================
-    const STORAGE_KEY = 'autokas_krw_transactions_v2';
-
+    const STORAGE_KEY = 'autokas_krw_transactions_v1';
     const CATEGORIES = [
-      { id: 'Makanan & Minum', icon: '🍜', color: 'bg-amber-500' },
-      { id: 'Transportasi', icon: '🚇', color: 'bg-sky-500' },
-      { id: 'Belanja & Kebutuhan', icon: '🛒', color: 'bg-purple-500' },
-      { id: 'Tagihan & Internet', icon: '📱', color: 'bg-cyan-500' },
-      { id: 'Kiriman / Transfer', icon: '💸', color: 'bg-rose-500' },
-      { id: 'Operasional Kerja', icon: '💻', color: 'bg-indigo-500' },
-      { id: 'Pemasukan / Gaji', icon: '💰', color: 'bg-emerald-500' },
-      { id: 'Lainnya', icon: '📦', color: 'bg-slate-500' }
+      { name: 'Makanan & Minum', icon: '🍜', color: 'bg-amber-500' },
+      { name: 'Transportasi', icon: '🚇', color: 'bg-sky-500' },
+      { name: 'Belanja & Kebutuhan', icon: '🛒', color: 'bg-violet-500' },
+      { name: 'Tempat Tinggal & Tagihan', icon: '🏠', color: 'bg-rose-500' },
+      { name: 'Kiriman / Transfer', icon: '💸', color: 'bg-indigo-500' },
+      { name: 'Kesehatan & Olahraga', icon: '💊', color: 'bg-teal-500' },
+      { name: 'Pemasukan / Gaji', icon: '💰', color: 'bg-emerald-500' },
+      { name: 'Lainnya', icon: '📦', color: 'bg-slate-500' }
     ];
 
     let transactions = [];
-    let pendingParsedItems = [];
+    let pendingAIItems = [];
     let pendingCSVItems = [];
+    let pendingOCRBatch = [];
     let currentTypeFilter = 'all';
     let manualTxType = 'expense';
     let ocrTxType = 'expense';
 
-    // Format angka ke Korean Won (₩)
-    function formatKRW(amount) {
-      const num = Math.round(Number(amount) || 0);
-      return '₩' + num.toLocaleString('en-US');
+    function formatKRW(num) {
+      const n = Math.round(Number(num) || 0);
+      return '₩' + n.toLocaleString('ko-KR');
     }
 
     function todayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function yesterdayISO() {
       const d = new Date();
-      return d.toISOString().split('T')[0];
+      d.setDate(d.getDate() - 1);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
     function showToast(msg, icon = '✅') {
-      const el = document.getElementById('toast');
+      const toast = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
       document.getElementById('toast-icon').textContent = icon;
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        el.classList.add('hidden');
-        el.classList.remove('flex');
-      }, 2600);
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
     }
 
     // =========================================================================
-    // 2. INISIALISASI PWA (ICON, MANIFEST & SERVICE WORKER OFFLINE)
+    // 2. INISIALISASI PWA & IKON LAYAR UTAMA IPHONE
     // =========================================================================
     function initPWA() {
       try {
@@ -530,61 +586,41 @@
         grad.addColorStop(1, '#10b981');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 512, 512);
-
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 260px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('₩', 256, 268);
+        ctx.fillText('₩', 256, 270);
 
         const iconUrl = canvas.toDataURL('image/png');
-        document.getElementById('apple-touch-icon').href = iconUrl;
+        const appleIcon = document.getElementById('apple-touch-icon');
+        if (appleIcon) appleIcon.href = iconUrl;
 
         const manifest = {
-          name: 'AutoKas — Keuangan Won',
+          name: 'AutoKas — Catat Keuangan Won',
           short_name: 'AutoKas',
           start_url: '.',
           display: 'standalone',
           background_color: '#0a0f1d',
-          theme_color: '#0a0f1d',
+          theme_color: '#0f172a',
           icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png' }]
         };
-        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-        document.getElementById('pwa-manifest').href = URL.createObjectURL(manifestBlob);
-
-        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-          const swCode = `
-            const CACHE = 'autokas-krw-v2';
-            self.addEventListener('install', e => {
-              e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
-              self.skipWaiting();
-            });
-            self.addEventListener('fetch', e => {
-              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-        }
-      } catch (e) {}
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestEl = document.getElementById('pwa-manifest');
+        if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+      } catch (e) {
+        console.warn('PWA icon init skipped:', e);
+      }
     }
 
     // =========================================================================
-    // 3. PENYIMPANAN DATA LOKAL
+    // 3. PENYIMPANAN LOKAL & DROPDOWN KATEGORI
     // =========================================================================
     function loadTransactions() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          transactions = JSON.parse(raw);
-        } else {
-          transactions = [
-            { id: 'demo-1', type: 'income', amount: 1850000, desc: 'Pemasukan / Gaji Bulan Ini', category: 'Pemasukan / Gaji', date: todayISO() },
-            { id: 'demo-2', type: 'expense', amount: 9500, desc: 'Makan Siang Bibimbap', category: 'Makanan & Minum', date: todayISO() },
-            { id: 'demo-3', type: 'expense', amount: 20000, desc: 'Top Up Kartu T-money', category: 'Transportasi', date: todayISO() }
-          ];
-          saveTransactions();
-        }
+        transactions = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(transactions)) transactions = [];
       } catch (e) {
         transactions = [];
       }
@@ -597,69 +633,76 @@
     }
 
     function populateCategoryDropdowns() {
-      const selects = ['m-category', 'ocr-category'];
-      selects.forEach(id => {
+      const ids = ['m-category', 'ocr-category'];
+      ids.forEach(id => {
         const el = document.getElementById(id);
-        el.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.icon} ${c.id}</option>`).join('');
+        if (!el) return;
+        el.innerHTML = CATEGORIES.map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
       });
-      const filterCat = document.getElementById('filter-category');
-      filterCat.innerHTML = `<option value="all">Semua Kategori</option>` +
-        CATEGORIES.map(c => `<option value="${c.id}">${c.icon} ${c.id}</option>`).join('');
+      const filterEl = document.getElementById('filter-category');
+      if (filterEl) {
+        filterEl.innerHTML = `<option value="all">Semua Kategori</option>` +
+          CATEGORIES.map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+      }
     }
 
     function populateMonthFilter() {
       const select = document.getElementById('month-filter');
+      if (!select) return;
       const currentVal = select.value;
-      const months = new Set();
-      transactions.forEach(t => {
-        if (t.date && t.date.length >= 7) months.add(t.date.slice(0, 7));
-      });
-      const sorted = Array.from(months).sort().reverse();
+      const months = Array.from(new Set(transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
       select.innerHTML = `<option value="all">Semua Waktu</option>` +
-        sorted.map(m => {
-          const [y, mo] = m.split('-');
-          const label = new Date(Number(y), Number(mo) - 1, 1).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
-          return `<option value="${m}">${label}</option>`;
-        }).join('');
-      if (sorted.includes(currentVal) || currentVal === 'all') select.value = currentVal;
+        months.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (months.includes(currentVal) || currentVal === 'all') {
+        select.value = currentVal;
+      }
     }
 
-    function getFilteredByMonth() {
-      const m = document.getElementById('month-filter').value;
-      if (m === 'all') return transactions;
-      return transactions.filter(t => t.date && t.date.startsWith(m));
+    function getCategoryMeta(catName) {
+      return CATEGORIES.find(c => c.name === catName) || CATEGORIES[CATEGORIES.length - 1];
+    }
+
+    function detectCategory(text) {
+      const t = (text || '').toLowerCase();
+      if (/(makan|minum|kopi|gimbap|ramen|cafe|restoran|gs25|cu|7-eleven|baemin|lunch|dinner|sarapan|식당|카페|커피|편의점)/.test(t)) return 'Makanan & Minum';
+      if (/(t-money|tmoney|kereta|bus|taksi|subway|mrt|bensin|택시|교통|지하철|버스)/.test(t)) return 'Transportasi';
+      if (/(belanja|coupang|daiso|olive|baju|sabun|mart|마트|쿠팡|다이소)/.test(t)) return 'Belanja & Kebutuhan';
+      if (/(sewa|kos|listrik|air|internet|pulsa|kuota|월세|관리비|통신)/.test(t)) return 'Tempat Tinggal & Tagihan';
+      if (/(transfer|kirim|remit|sentbe|hanpass|gme|toss|kakaopay|송금|이체)/.test(t)) return 'Kiriman / Transfer';
+      if (/(obat|dokter|apotek|gym|병원|약국)/.test(t)) return 'Kesehatan & Olahraga';
+      if (/(gaji|bonus|masuk|terima|royalti|급여|월급|입금)/.test(t)) return 'Pemasukan / Gaji';
+      return 'Lainnya';
     }
 
     // =========================================================================
-    // 4. RENDER DASHBOARD (SALDO, PEMASUKAN, PENGELUARAN WON)
+    // 4. RENDER DASBOR, KATEGORI & RIWAYAT
     // =========================================================================
     function renderAll() {
-      const list = getFilteredByMonth();
-      let income = 0, expense = 0, inCount = 0, outCount = 0;
+      const monthFilter = document.getElementById('month-filter')?.value || 'all';
+      const filtered = monthFilter === 'all'
+        ? transactions
+        : transactions.filter(t => (t.date || '').startsWith(monthFilter));
 
-      list.forEach(t => {
-        if (t.type === 'income') {
-          income += Number(t.amount) || 0;
-          inCount++;
-        } else {
-          expense += Number(t.amount) || 0;
-          outCount++;
-        }
+      let income = 0, expense = 0, incCount = 0, expCount = 0;
+      filtered.forEach(t => {
+        if (t.type === 'income') { income += Number(t.amount) || 0; incCount++; }
+        else { expense += Number(t.amount) || 0; expCount++; }
       });
 
       const balance = income - expense;
       const savingRate = income > 0 ? Math.max(0, Math.round(((income - expense) / income) * 100)) : 0;
 
-      document.getElementById('stat-balance').textContent = (balance < 0 ? '-' : '') + formatKRW(Math.abs(balance));
+      document.getElementById('header-period').textContent = monthFilter === 'all' ? 'Semua Transaksi Won' : `Periode ${monthFilter}`;
+      document.getElementById('stat-balance').textContent = formatKRW(balance);
       document.getElementById('stat-income').textContent = formatKRW(income);
       document.getElementById('stat-expense').textContent = formatKRW(expense);
-      document.getElementById('stat-tx-count').textContent = `${list.length} transaksi tercatat`;
-      document.getElementById('stat-income-count').textContent = `${inCount} transaksi masuk`;
-      document.getElementById('stat-expense-count').textContent = `${outCount} transaksi keluar`;
+      document.getElementById('stat-tx-count').textContent = `${filtered.length} transaksi tercatat`;
       document.getElementById('stat-saving-rate').textContent = `Rasio Simpan: ${savingRate}%`;
+      document.getElementById('stat-income-count').textContent = `${incCount} masuk`;
+      document.getElementById('stat-expense-count').textContent = `${expCount} keluar`;
 
-      renderCategoryBreakdown(list, expense);
-      renderRecentTransactions(list);
+      renderCategoryBreakdown(filtered, expense);
+      renderRecentTransactions(filtered);
       renderHistory();
     }
 
@@ -672,51 +715,47 @@
 
       const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
       if (entries.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Belum ada pengeluaran Won pada periode ini.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Belum ada pengeluaran pada periode ini.</p>`;
         return;
       }
 
-      container.innerHTML = entries.map(([catName, amt]) => {
-        const meta = CATEGORIES.find(c => c.id === catName) || CATEGORIES[CATEGORIES.length - 1];
+      container.innerHTML = entries.map(([cat, amt]) => {
+        const meta = getCategoryMeta(cat);
         const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
         return `
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-medium text-slate-200">${meta.icon} ${catName}</span>
-              <span class="font-bold text-slate-100 tabular-nums">${formatKRW(amt)} <span class="text-slate-500 font-normal">(${pct}%)</span></span>
+              <span class="font-medium text-slate-200">${meta.icon} ${escapeHTML(cat)}</span>
+              <span class="font-bold text-slate-100 tabular-nums">${formatKRW(amt)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
             </div>
             <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-              <div class="h-full ${meta.color} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              <div class="h-full ${meta.color} rounded-full" style="width: ${pct}%"></div>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function renderTxRow(t) {
-      const meta = CATEGORIES.find(c => c.id === t.category) || CATEGORIES[CATEGORIES.length - 1];
-      const isIncome = t.type === 'income';
+    function renderTxRow(tx) {
+      const meta = getCategoryMeta(tx.category);
+      const isInc = tx.type === 'income';
       return `
-        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-950/75 border border-slate-800/80 hover:border-slate-700 transition">
+        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-950/80 border border-slate-800/80">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-lg shrink-0">
               ${meta.icon}
             </div>
             <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-semibold text-white truncate">${escapeHTML(t.desc)}</div>
-              <div class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-                <span>${t.date}</span>
-                <span>•</span>
-                <span class="truncate">${t.category}</span>
-              </div>
+              <div class="text-xs font-bold text-white truncate">${escapeHTML(tx.desc)}</div>
+              <div class="text-[11px] text-slate-400 truncate">${escapeHTML(tx.category)} • ${tx.date}</div>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="text-xs sm:text-sm font-bold tabular-nums ${isIncome ? 'text-emerald-400' : 'text-rose-400'}">
-              ${isIncome ? '+' : '-'}${formatKRW(t.amount)}
+            <span class="text-xs sm:text-sm font-extrabold tabular-nums ${isInc ? 'text-emerald-400' : 'text-rose-400'}">
+              ${isInc ? '+' : '-'}${formatKRW(tx.amount)}
             </span>
-            <button onclick="openEditModal('${t.id}')" class="p-1.5 rounded-lg bg-slate-900 text-slate-400 hover:text-indigo-400 text-xs" title="Edit">✎</button>
-            <button onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg bg-slate-900 text-slate-400 hover:text-rose-400 text-xs" title="Hapus">🗑</button>
+            <button onclick="openEditModal('${tx.id}')" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs" title="Edit">✏️</button>
+            <button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950 text-slate-400 hover:text-rose-400 text-xs" title="Hapus">🗑</button>
           </div>
         </div>
       `;
@@ -724,63 +763,46 @@
 
     function renderRecentTransactions(list) {
       const container = document.getElementById('recent-transactions');
-      const sorted = [...list].sort((a, b) => b.date.localeCompare(a.date));
-      if (sorted.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Belum ada transaksi. Gunakan Catat AI atau Scan Struk.</p>`;
+      const recent = list.slice(0, 5);
+      if (recent.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Belum ada transaksi. Ketuk Catat AI, Scan Struk, atau Manual.</p>`;
         return;
       }
-      container.innerHTML = sorted.slice(0, 5).map(renderTxRow).join('');
+      container.innerHTML = recent.map(renderTxRow).join('');
     }
 
     function renderHistory() {
       const container = document.getElementById('full-history-list');
-      const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
-      const cat = document.getElementById('filter-category').value;
-      let list = [...getFilteredByMonth()].sort((a, b) => b.date.localeCompare(a.date));
+      const query = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      const catFilter = document.getElementById('filter-category')?.value || 'all';
 
-      if (currentTypeFilter !== 'all') list = list.filter(t => t.type === currentTypeFilter);
-      if (cat !== 'all') list = list.filter(t => t.category === cat);
-      if (q) list = list.filter(t => t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+      const list = transactions.filter(t => {
+        if (currentTypeFilter !== 'all' && t.type !== currentTypeFilter) return false;
+        if (catFilter !== 'all' && t.category !== catFilter) return false;
+        if (query && !t.desc.toLowerCase().includes(query) && !t.category.toLowerCase().includes(query)) return false;
+        return true;
+      });
 
       if (list.length === 0) {
-        container.innerHTML = `<div class="rounded-3xl bg-slate-900/70 border border-slate-800 p-8 text-center text-xs text-slate-500">Tidak ada transaksi yang cocok dengan filter.</div>`;
+        container.innerHTML = `<div class="rounded-3xl bg-slate-900/80 border border-slate-800 p-8 text-center text-xs text-slate-500">Tidak ada transaksi yang cocok dengan filter.</div>`;
         return;
       }
       container.innerHTML = list.map(renderTxRow).join('');
     }
 
-    function escapeHTML(str) {
-      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-    }
-
     // =========================================================================
-    // 5. CATAT AI (SMART PARSER KHUSUS WON)
+    // 5. CATAT AI CEPAT (NATURAL LANGUAGE PARSER KRW)
     // =========================================================================
-    function detectCategory(text) {
-      const s = text.toLowerCase();
-      if (/(gaji|salary|masuk|royalti|bonus|income|terima|월급|입금)/.test(s)) return 'Pemasukan / Gaji';
-      if (/(makan|minum|kopi|cafe|kafe|gimbap|ramen|ayam|nasi|sarapan|siang|malam|cu|gs25|emart24|7eleven|식당|커피)/.test(s)) return 'Makanan & Minum';
-      if (/(tmoney|t-money|kereta|subway|bus|bis|taksi|kakao t|ktx|transport|교통|지하철|버스)/.test(s)) return 'Transportasi';
-      if (/(pulsa|internet|wifi|listrik|air|gas|sewa|kos|tagihan|통신|관리비)/.test(s)) return 'Tagihan & Internet';
-      if (/(kirim|transfer|remit|sentbe|gme|hanpass|송금)/.test(s)) return 'Kiriman / Transfer';
-      if (/(software|ai|chatgpt|gemini|kerja|alat|laptop|aplikasi|server)/.test(s)) return 'Operasional Kerja';
-      if (/(belanja|baju|sepatu|coupang|daiso|olive young|sabun|쿠팡|다이소)/.test(s)) return 'Belanja & Kebutuhan';
-      return 'Lainnya';
-    }
-
-    function extractKRWAmount(line) {
-      // Cek format Korea 만 (10,000 Won), contoh: 1.5만 -> 15000
-      const manMatch = line.match(/(\d+(?:[.,]\d+)?)\s*만/);
+    function extractKRWAmount(text) {
+      const manMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(?:만|man)/i);
       if (manMatch) {
         return Math.round(parseFloat(manMatch[1].replace(',', '.')) * 10000);
       }
-      // Cek format rb / ribu / k, contoh: 15rb -> 15000
-      const rbMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(?:rb|ribu|k)\b/i);
+      const rbMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(?:rb|ribu|k)\b/i);
       if (rbMatch) {
         return Math.round(parseFloat(rbMatch[1].replace(',', '.')) * 1000);
       }
-      // Cek angka standar dengan pemisah titik/koma, contoh: 15.000 atau 1,500,000
-      const numMatch = line.match(/(?:₩|krw|won)?\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,9})\s*(?:won|krw|원)?/i);
+      const numMatch = text.match(/(\d{1,3}(?:[.,]\d{3})+|\d{3,9})/);
       if (numMatch) {
         return parseInt(numMatch[1].replace(/[.,]/g, ''), 10);
       }
@@ -790,59 +812,54 @@
     function parseSmartText() {
       const raw = document.getElementById('ai-input').value.trim();
       if (!raw) {
-        showToast('Ketik catatan transaksi terlebih dahulu', '⚠️');
+        showToast('Ketik minimal satu baris transaksi', '⚠️');
         return;
       }
 
-      const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
 
-      lines.forEach(line => {
+      lines.forEach((line, idx) => {
         const amount = extractKRWAmount(line);
         if (amount <= 0) return;
 
-        let date = todayISO();
-        if (/kemarin/i.test(line)) {
-          const d = new Date();
-          d.setDate(d.getDate() - 1);
-          date = d.toISOString().split('T')[0];
-        }
-
-        const isIncome = /(gaji|masuk|terima|royalti|bonus|income|입금|월급|\+)/i.test(line);
-        const category = isIncome ? 'Pemasukan / Gaji' : detectCategory(line);
-        const cleanDesc = line
-          .replace(/(?:₩|krw|won|원)/gi, '')
-          .replace(/\d+(?:[.,]\d+)?\s*(?:만|rb|ribu|k)\b/gi, '')
-          .replace(/\d{1,3}(?:[.,]\d{3})+|\d{3,9}/g, '')
-          .replace(/kemarin|hari ini/gi, '')
+        // Prioritaskan tanda minus (- / − / –) sebagai pengeluaran mutlak
+        const hasMinusSign = /(?:^|[\s₩])[-−–]\s*\d/.test(line);
+        const isIncome = !hasMinusSign && /(gaji|masuk|terima|bonus|pendapatan|refund|입금|\+)/i.test(line);
+        const isYesterday = /kemarin|yesterday|어제/i.test(line);
+        const desc = line
+          .replace(/(\d+(?:[.,]\d+)?)\s*(?:만|man|rb|ribu|k)\b/gi, '')
+          .replace(/[-−–+]\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,9})/g, '')
+          .replace(/(\d{1,3}(?:[.,]\d{3})+|\d{3,9})/g, '')
+          .replace(/\b(kemarin|hari ini|yesterday|today|won|krw|₩|원)\b/gi, '')
           .replace(/\s+/g, ' ')
-          .trim() || category;
+          .trim() || (isIncome ? 'Pemasukan Won' : 'Pengeluaran Won');
 
         parsed.push({
-          id: 'ai-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          id: 'ai-' + Date.now() + '-' + idx,
           type: isIncome ? 'income' : 'expense',
           amount,
-          desc: cleanDesc.charAt(0).toUpperCase() + cleanDesc.slice(1),
-          category,
-          date
+          desc,
+          category: isIncome ? 'Pemasukan / Gaji' : detectCategory(line),
+          date: isYesterday ? yesterdayISO() : todayISO()
         });
       });
 
       if (parsed.length === 0) {
-        showToast('Nominal Won tidak ditemukan di teks', '⚠️');
+        showToast('Nominal Won tidak ditemukan pada teks', '⚠️');
         return;
       }
 
-      pendingParsedItems = parsed;
-      document.getElementById('ai-preview-title').textContent = `${parsed.length} Transaksi Won Terdeteksi:`;
-      document.getElementById('ai-preview-list').innerHTML = parsed.map(item => `
+      pendingAIItems = parsed;
+      document.getElementById('ai-preview-title').textContent = `Hasil Deteksi (${parsed.length} transaksi):`;
+      document.getElementById('ai-preview-list').innerHTML = parsed.map(it => `
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-          <div>
-            <div class="font-semibold text-white">${escapeHTML(item.desc)}</div>
-            <div class="text-[11px] text-slate-400">${item.category} • ${item.date}</div>
+          <div class="min-w-0 pr-2">
+            <div class="font-bold text-white truncate">${escapeHTML(it.desc)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHTML(it.category)} • ${it.date}</div>
           </div>
-          <span class="font-bold ${item.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">
-            ${item.type === 'income' ? '+' : '-'}${formatKRW(item.amount)}
+          <span class="font-extrabold shrink-0 ${it.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">
+            ${it.type === 'income' ? '+' : '-'}${formatKRW(it.amount)}
           </span>
         </div>
       `).join('');
@@ -850,13 +867,13 @@
     }
 
     function saveParsedItems() {
-      if (pendingParsedItems.length === 0) return;
-      transactions.unshift(...pendingParsedItems);
-      pendingParsedItems = [];
+      if (pendingAIItems.length === 0) return;
+      transactions.unshift(...pendingAIItems);
+      pendingAIItems = [];
       document.getElementById('ai-input').value = '';
       document.getElementById('ai-preview-box').classList.add('hidden');
       saveTransactions();
-      showToast('Semua transaksi Won berhasil disimpan!');
+      showToast('Semua catatan AI tersimpan!');
       switchTab('dashboard');
     }
 
@@ -888,8 +905,10 @@
           const amount = extractKRWAmount(joined);
           if (amount <= 0) return;
 
-          const isIncome = /masuk|income|kredit|deposit|입금|\+/i.test(joined);
-          const desc = cols.find(c => isNaN(c.replace(/[.,-]/g, '')) && !/\d{4}-\d{2}-\d{2}/.test(c)) || 'Transaksi CSV';
+          // Tanda minus (-) di kolom atau angka mutlak dianggap Pengeluaran
+          const hasMinusSign = /(?:^|[\s,"₩])[-−–]\s*\d/.test(row);
+          const isIncome = !hasMinusSign && /masuk|income|kredit|deposit|입금|\+/i.test(joined);
+          const desc = cols.find(c => isNaN(c.replace(/[.,-−–]/g, '')) && !/\d{4}-\d{2}-\d{2}/.test(c)) || 'Transaksi CSV';
 
           items.push({
             id: 'csv-' + Date.now() + '-' + idx,
@@ -930,8 +949,306 @@
     }
 
     // =========================================================================
-    // 7. SCAN STRUK / SCREENSHOT OCR (TESSERACT.JS)
+    // 7. SCAN STRUK / SCREENSHOT OCR (PRE-PROCESSING + KOR/ENG SMART PARSER)
     // =========================================================================
+    const KOREAN_MERCHANT_MAP = [
+      { pattern: /킹마트/i, label: 'King Mart (킹마트)', cat: 'Belanja & Kebutuhan' },
+      { pattern: /킹청과야채|청과야채/i, label: 'Toko Buah & Sayur (킹청과야채)', cat: 'Makanan & Minum' },
+      { pattern: /쿠팡|coupang/i, label: 'Belanja Coupang', cat: 'Belanja & Kebutuhan' },
+      { pattern: /카카오페이|kakaopay/i, label: 'KakaoPay', cat: 'Kiriman / Transfer' },
+      { pattern: /카카오뱅크|kakaobank/i, label: 'KakaoBank', cat: 'Kiriman / Transfer' },
+      { pattern: /토스|toss/i, label: 'Transfer Toss', cat: 'Kiriman / Transfer' },
+      { pattern: /국민은행|kb스타|kb국민/i, label: 'KB Star Banking', cat: 'Kiriman / Transfer' },
+      { pattern: /우리은행|woori/i, label: 'Woori Bank', cat: 'Kiriman / Transfer' },
+      { pattern: /신한은행|shinhan/i, label: 'Shinhan Bank', cat: 'Kiriman / Transfer' },
+      { pattern: /하나은행|hana/i, label: 'Hana Bank', cat: 'Kiriman / Transfer' },
+      { pattern: /gs25|지에스25/i, label: 'Minimarket GS25', cat: 'Makanan & Minum' },
+      { pattern: /cu편의점|\bcu\b|비지에프/i, label: 'Minimarket CU', cat: 'Makanan & Minum' },
+      { pattern: /세븐일레븐|7-eleven|7eleven/i, label: '7-Eleven', cat: 'Makanan & Minum' },
+      { pattern: /이마트24|emart24/i, label: 'Emart24', cat: 'Makanan & Minum' },
+      { pattern: /다이소|daiso/i, label: 'Belanja Daiso', cat: 'Belanja & Kebutuhan' },
+      { pattern: /올리브영|olive\s*young/i, label: 'Olive Young', cat: 'Belanja & Kebutuhan' },
+      { pattern: /스타벅스|starbucks/i, label: 'Kopi Starbucks', cat: 'Makanan & Minum' },
+      { pattern: /메가커피|mega\s*coffee/i, label: 'Mega Coffee', cat: 'Makanan & Minum' },
+      { pattern: /컴포즈|compose/i, label: 'Compose Coffee', cat: 'Makanan & Minum' },
+      { pattern: /배달의민족|배민|baemin/i, label: 'Pesan Makan Baemin', cat: 'Makanan & Minum' },
+      { pattern: /요기요|yogiyo/i, label: 'Pesan Makan Yogiyo', cat: 'Makanan & Minum' },
+      { pattern: /카카오\s*t|kakao\s*t|택시/i, label: 'Taksi / Kakao T', cat: 'Transportasi' },
+      { pattern: /티머니|t-money|tmoney|교통카드/i, label: 'Top Up T-money', cat: 'Transportasi' },
+      { pattern: /센트비|sentbe/i, label: 'Remit SentBe', cat: 'Kiriman / Transfer' },
+      { pattern: /한패스|hanpass/i, label: 'Remit Hanpass', cat: 'Kiriman / Transfer' },
+      { pattern: /지엠이|gme/i, label: 'Remit GME', cat: 'Kiriman / Transfer' },
+      { pattern: /편의점/i, label: 'Belanja Minimarket', cat: 'Makanan & Minum' },
+      { pattern: /카페|커피/i, label: 'Kafe / Kopi', cat: 'Makanan & Minum' },
+      { pattern: /식당|음식점|김밥|라면/i, label: 'Makan di Restoran', cat: 'Makanan & Minum' }
+    ];
+
+    function mapMerchantLabel(rawName, isIncome) {
+      for (const item of KOREAN_MERCHANT_MAP) {
+        if (item.pattern.test(rawName)) {
+          return {
+            desc: item.label,
+            category: isIncome ? 'Pemasukan / Gaji' : item.cat
+          };
+        }
+      }
+      return {
+        desc: rawName.trim(),
+        category: isIncome ? 'Pemasukan / Gaji' : detectCategory(rawName)
+      };
+    }
+
+    function parseBankStatementRows(rawText) {
+      const lines = rawText
+        .split('\n')
+        .map(l => l.replace(/[|¦>›»]/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const items = [];
+      let currentBlockDesc = '';
+      let currentBlockDate = '';
+
+      const ignoreHeaderRegex = /(pengecekan riwayat|kelola rekening|transaksi penarikan|transfer domestik|20\d{2}\.\d{2}\.\d{2}\s*[~-]\s*20\d{2})/i;
+
+      lines.forEach((line, idx) => {
+        if (ignoreHeaderRegex.test(line)) return;
+        if (/^\d{1,2}:\d{2}$/.test(line)) return;
+
+        // Tangkap tanggal baris (misal: 2026.12.11)
+        const dateMatch = line.match(/(20\d{2})[.-](\d{2})[.-](\d{2})/);
+        if (dateMatch && !/[~-]20\d{2}/.test(line)) {
+          currentBlockDate = `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}`;
+        }
+
+        // Abaikan baris yang hanya berisi sisa saldo rekening (misal: "KRW 6,160,509")
+        if (/^krw\s*\d{1,3}(?:,\d{3})+$/i.test(line)) {
+          return;
+        }
+
+        // Tangkap nominal transaksi bertanda minus (-) atau plus (+)
+        const txAmountMatch = line.match(/([-−–+])\s*(\d{1,3}(?:,\d{3})+|\d{3,8})(?:\s*원)?/);
+        if (txAmountMatch) {
+          const signChar = txAmountMatch[1];
+          const amount = parseInt(txAmountMatch[2].replace(/,/g, ''), 10);
+          const isExpense = ['-', '−', '–'].includes(signChar);
+
+          // Cek apakah nama toko/penerima berada di baris yang sama sebelum angka minus
+          let inlineDesc = line
+            .slice(0, txAmountMatch.index)
+            .replace(/(20\d{2})[.-](\d{2})[.-](\d{2})/, '')
+            .trim();
+
+          let rawDesc = inlineDesc || currentBlockDesc;
+
+          // Jika nama masih kosong, lihat 1 baris sebelum atau sesudahnya
+          if (!rawDesc && idx > 0) {
+            const prev = lines[idx - 1].replace(/(20\d{2})[.-](\d{2})[.-](\d{2})/, '').trim();
+            if (prev && !/^krw\s*\d/i.test(prev) && !ignoreHeaderRegex.test(prev)) rawDesc = prev;
+          }
+
+          // Cek tanggal di baris berikutnya jika belum tertangkap (pola Hana/KEB Bank: Nama & Nominal di atas, Tanggal & KRW Saldo di bawah)
+          let txDate = currentBlockDate;
+          if (!txDate && idx + 1 < lines.length) {
+            const nextDate = lines[idx + 1].match(/(20\d{2})[.-](\d{2})[.-](\d{2})/);
+            if (nextDate) txDate = `${nextDate[1]}-${nextDate[2]}-${nextDate[3]}`;
+          }
+
+          if (amount > 0) {
+            const mapped = mapMerchantLabel(rawDesc || (isExpense ? 'Pengeluaran Mutasi' : 'Pemasukan Mutasi'), !isExpense);
+            items.push({
+              id: 'ocr-batch-' + Date.now() + '-' + idx,
+              type: isExpense ? 'expense' : 'income',
+              amount,
+              desc: mapped.desc,
+              category: mapped.category,
+              date: txDate || todayISO()
+            });
+            // Reset blok agar tidak terbawa ke transaksi berikutnya
+            currentBlockDesc = '';
+            currentBlockDate = '';
+          }
+          return;
+        }
+
+        // Simpan teks baris sebagai kandidat nama toko/penerima untuk nominal berikutnya
+        const cleanText = line.replace(/(20\d{2})[.-](\d{2})[.-](\d{2})/, '').trim();
+        if (cleanText.length >= 2 && !/^[\d\s,.:;/+-]+$/.test(cleanText) && !/^krw\b/i.test(cleanText)) {
+          currentBlockDesc = cleanText;
+        }
+      });
+
+      return items;
+    }
+
+    function preprocessImageForOCR(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          try {
+            const minWidth = 1300;
+            const scale = img.width < minWidth ? (minWidth / img.width) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imgData.data;
+            let brightnessSum = 0;
+            for (let i = 0; i < data.length; i += 16) {
+              brightnessSum += (data[i] + data[i + 1] + data[i + 2]) / 3;
+            }
+            const isDarkBg = (brightnessSum / (data.length / 16)) < 115;
+
+            const contrast = 1.35;
+            const intercept = 128 * (1 - contrast);
+
+            for (let i = 0; i < data.length; i += 4) {
+              let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+              if (isDarkBg) gray = 255 - gray;
+              gray = Math.min(255, Math.max(0, gray * contrast + intercept));
+              data[i] = data[i + 1] = data[i + 2] = gray;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          } catch (e) {
+            URL.revokeObjectURL(url);
+            resolve(file);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Gagal memuat gambar'));
+        };
+        img.src = url;
+      });
+    }
+
+    function extractSmartReceiptData(rawText) {
+      const lines = rawText
+        .split('\n')
+        .map(l => l.replace(/[|¦]/g, '').trim())
+        .filter(l => l.length > 0);
+
+      const candidates = [];
+      const seenValues = new Set();
+
+      lines.forEach(line => {
+        if (/^\d{1,2}:\d{2}$/.test(line)) return;
+        const cleanedLine = line.replace(/\d{4}[-./]\d{1,2}[-./]\d{1,2}/g, '');
+
+        const priorityRegex = /([-−–+])?\s*(?:₩|krw)?\s*(\d{1,3}(?:,\d{3})+|\d{3,8})\s*(?:원|won|krw)?/gi;
+        let match;
+        while ((match = priorityRegex.exec(cleanedLine)) !== null) {
+          const sign = (match[1] || '').trim();
+          const rawNum = match[2].replace(/,/g, '');
+          const val = parseInt(rawNum, 10);
+          const hasCurrencyMarker = /₩|원|won|krw|,|[-−–+]/i.test(match[0]);
+          const isPriorityLine = /(합계|결제금액|총액|승인금액|이체금액|입금|출금|total|amount|paid|krw|원)/i.test(line);
+
+          if (val >= 100 && val <= 100000000 && !(val >= 2020 && val <= 2035 && !hasCurrencyMarker)) {
+            const score = (hasCurrencyMarker ? 3 : 0) + (isPriorityLine ? 4 : 0) + (sign ? 2 : 0) + (val >= 1000 ? 1 : 0);
+            const detectedSign = ['-', '−', '–'].includes(sign) ? '-' : (sign === '+' ? '+' : '');
+            if (!seenValues.has(val)) {
+              seenValues.add(val);
+              candidates.push({ value: val, score, line, sign: detectedSign });
+            } else {
+              const existing = candidates.find(c => c.value === val);
+              if (existing && score > existing.score) {
+                existing.score = score;
+                if (detectedSign) existing.sign = detectedSign;
+              }
+            }
+          }
+        }
+      });
+
+      candidates.sort((a, b) => (b.score - a.score) || (b.value - a.value));
+      const bestCandidate = candidates.length > 0 ? candidates[0] : null;
+      const bestAmount = bestCandidate ? bestCandidate.value : 0;
+
+      // Jika nominal utama bertanda minus (-) atau teks memuat kata penarikan/pengeluaran, kunci sebagai Pengeluaran
+      const hasExplicitMinus = (bestCandidate && bestCandidate.sign === '-') ||
+        /(?:^|[\s₩])[-−–]\s*\d{1,3}(?:,\d{3})*/.test(rawText) ||
+        /(출금|결제|승인|지출|이체완료|송금완료|차감)/.test(rawText);
+
+      const isIncome = !hasExplicitMinus && (
+        (bestCandidate && bestCandidate.sign === '+') ||
+        /(입금|받기|환불|충전완료|급여|월급|bonus|salary|deposit|received|masuk|\+\s*\d)/i.test(rawText)
+      );
+
+      let detectedDesc = '';
+      let detectedCat = isIncome ? 'Pemasukan / Gaji' : detectCategory(rawText);
+
+      for (const item of KOREAN_MERCHANT_MAP) {
+        if (item.pattern.test(rawText)) {
+          detectedDesc = item.label;
+          if (!isIncome) detectedCat = item.cat;
+          break;
+        }
+      }
+
+      const meaningfulLines = lines.filter(l =>
+        l.length >= 2 &&
+        l.length <= 45 &&
+        !/^[\d\s,.:;/+-]+$/.test(l) &&
+        !/(skt|kt|lg\s*u\+|lte|5g|wifi|오전|오후|am|pm|승인번호|카드번호|사업자|대표자|주소|전화|tel)/i.test(l)
+      );
+
+      if (!detectedDesc && meaningfulLines.length > 0) {
+        detectedDesc = meaningfulLines[0];
+      } else if (detectedDesc && meaningfulLines.length > 0) {
+        const extra = meaningfulLines.find(l => !/^\d/.test(l) && l.toLowerCase() !== detectedDesc.toLowerCase());
+        if (extra && extra.length <= 24) {
+          detectedDesc = `${detectedDesc} (${extra})`;
+        }
+      }
+
+      if (!detectedDesc) {
+        detectedDesc = isIncome ? 'Pemasukan Screenshot' : 'Transaksi Screenshot';
+      }
+
+      let detectedDate = todayISO();
+      const dateMatch = rawText.match(/(20\d{2})[-./년\s]+(0?[1-9]|1[0-2])[-./월\s]+(0?[1-9]|[12]\d|3[01])/);
+      if (dateMatch) {
+        const y = dateMatch[1];
+        const m = String(dateMatch[2]).padStart(2, '0');
+        const d = String(dateMatch[3]).padStart(2, '0');
+        detectedDate = `${y}-${m}-${d}`;
+      }
+
+      return {
+        bestAmount,
+        candidates: candidates.slice(0, 6),
+        isIncome,
+        desc: detectedDesc,
+        category: detectedCat,
+        date: detectedDate,
+        meaningfulLines: meaningfulLines.slice(0, 12)
+      };
+    }
+
+    function selectOcrChip(val) {
+      document.getElementById('ocr-amount').value = val;
+      document.querySelectorAll('.ocr-chip-btn').forEach(btn => {
+        const isSelected = Number(btn.dataset.val) === Number(val);
+        btn.className = isSelected
+          ? 'ocr-chip-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition'
+          : 'ocr-chip-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-700 hover:border-indigo-500 transition';
+      });
+    }
+
+    function applyRawLineToDesc(text) {
+      document.getElementById('ocr-desc').value = text;
+      showToast('Keterangan diisi dari teks scan', '✍️');
+    }
+
     async function handleReceiptImage(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -939,51 +1256,147 @@
       const workspace = document.getElementById('ocr-workspace');
       const statusBox = document.getElementById('ocr-status');
       const statusText = document.getElementById('ocr-status-text');
+      const progressBar = document.getElementById('ocr-progress-bar');
+      const progressPct = document.getElementById('ocr-progress-pct');
       const formBox = document.getElementById('ocr-result-form');
 
       workspace.classList.remove('hidden');
       statusBox.classList.remove('hidden');
       formBox.classList.add('hidden');
-      statusText.textContent = 'Memindai angka Won dari struk / screenshot...';
+      progressBar.style.width = '10%';
+      progressPct.textContent = '10%';
+      statusText.textContent = 'Menajamkan tulisan Korea & angka pada gambar...';
 
       const imgUrl = URL.createObjectURL(file);
       document.getElementById('ocr-preview-img').src = imgUrl;
 
       try {
-        const result = await Tesseract.recognize(file, 'eng+kor');
-        const text = result.data.text || '';
-        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        const processedDataUrl = await preprocessImageForOCR(file);
+        statusText.textContent = 'Memindai teks & nominal Won (kor+eng)...';
 
-        // Cari nominal terbesar yang masuk akal sebagai total struk
-        let maxAmt = 0;
-        lines.forEach(l => {
-          const matches = l.match(/\d{1,3}(?:[.,]\d{3})+|\d{4,8}/g);
-          if (matches) {
-            matches.forEach(m => {
-              const val = parseInt(m.replace(/[.,]/g, ''), 10);
-              if (val >= 500 && val <= 50000000 && val > maxAmt) maxAmt = val;
-            });
+        const result = await Tesseract.recognize(processedDataUrl, 'kor+eng', {
+          logger: m => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              const pct = Math.max(15, Math.round(m.progress * 100));
+              progressBar.style.width = pct + '%';
+              progressPct.textContent = pct + '%';
+            }
           }
         });
 
-        const firstLine = lines.find(l => l.length > 2 && !/^\d+$/.test(l)) || 'Struk Belanja / Transfer';
-        const isIncome = /(입금|받기|transfer in|masuk)/i.test(text);
+        const rawText = result.data.text || '';
+        const batchItems = parseBankStatementRows(rawText);
 
-        setOcrType(isIncome ? 'income' : 'expense');
-        document.getElementById('ocr-amount').value = maxAmt || '';
-        document.getElementById('ocr-desc').value = firstLine.slice(0, 40);
-        document.getElementById('ocr-category').value = isIncome ? 'Pemasukan / Gaji' : detectCategory(text);
-        document.getElementById('ocr-date').value = todayISO();
+        // Jika ditemukan 2 atau lebih baris mutasi rekening (seperti riwayat bank), tampilkan mode Multi-Transaksi
+        if (batchItems.length >= 2) {
+          pendingOCRBatch = batchItems;
+          renderOcrBatchList();
+          statusBox.classList.add('hidden');
+          formBox.classList.add('hidden');
+          document.getElementById('ocr-batch-box').classList.remove('hidden');
+          showToast(`${batchItems.length} transaksi mutasi berhasil dibaca!`, '📸');
+          return;
+        }
+
+        document.getElementById('ocr-batch-box').classList.add('hidden');
+        const parsed = extractSmartReceiptData(rawText);
+
+        setOcrType(parsed.isIncome ? 'income' : 'expense');
+        document.getElementById('ocr-amount').value = parsed.bestAmount || '';
+        document.getElementById('ocr-desc').value = parsed.desc;
+        document.getElementById('ocr-category').value = parsed.category;
+        document.getElementById('ocr-date').value = parsed.date;
+
+        const chipsContainer = document.getElementById('ocr-chips-container');
+        const chipsList = document.getElementById('ocr-amount-chips');
+        if (parsed.candidates.length > 0) {
+          chipsContainer.classList.remove('hidden');
+          chipsList.innerHTML = parsed.candidates.map((c, idx) => `
+            <button type="button" data-val="${c.value}" onclick="selectOcrChip(${c.value})"
+              class="ocr-chip-btn px-3 py-1.5 rounded-xl text-xs font-bold ${idx === 0 ? 'bg-indigo-600 text-white border border-indigo-400' : 'bg-slate-950 text-slate-300 border border-slate-700'} transition">
+              ${formatKRW(c.value)}
+            </button>
+          `).join('');
+        } else {
+          chipsContainer.classList.add('hidden');
+        }
+
+        const rawLinesEl = document.getElementById('ocr-raw-lines');
+        if (parsed.meaningfulLines.length > 0) {
+          rawLinesEl.innerHTML = parsed.meaningfulLines.map(line => `
+            <button type="button" onclick='applyRawLineToDesc(${JSON.stringify(line)})'
+              class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-950/60 border border-slate-800 text-[11px] text-slate-200 flex items-center justify-between gap-2 transition">
+              <span class="truncate">${escapeHTML(line)}</span>
+              <span class="text-[10px] text-indigo-400 shrink-0">+ Pakai</span>
+            </button>
+          `).join('');
+        } else {
+          rawLinesEl.innerHTML = `<p class="text-[11px] text-slate-500">Tidak ada baris teks tambahan yang terbaca.</p>`;
+        }
 
         statusBox.classList.add('hidden');
         formBox.classList.remove('hidden');
-        showToast('Struk selesai dibaca, silakan cek nominalnya', '📸');
+        showToast(parsed.bestAmount > 0 ? 'Screenshot berhasil dibaca!' : 'Silakan pilih/isi nominal Won', '📸');
       } catch (err) {
         statusBox.classList.add('hidden');
+        document.getElementById('ocr-batch-box').classList.add('hidden');
         formBox.classList.remove('hidden');
+        document.getElementById('ocr-chips-container').classList.add('hidden');
+        document.getElementById('ocr-desc').value = 'Transaksi Screenshot';
         document.getElementById('ocr-date').value = todayISO();
-        showToast('Isi manual nominal struk jika teks kurang jelas', 'ℹ️');
+        showToast('Gambar dimuat, silakan lengkapi nominal & keterangan', 'ℹ️');
+      } finally {
+        event.target.value = '';
       }
+    }
+
+    function renderOcrBatchList() {
+      const titleEl = document.getElementById('ocr-batch-title');
+      const listEl = document.getElementById('ocr-batch-list');
+      titleEl.textContent = `✨ ${pendingOCRBatch.length} Transaksi Mutasi Terdeteksi`;
+
+      if (pendingOCRBatch.length === 0) {
+        document.getElementById('ocr-batch-box').classList.add('hidden');
+        return;
+      }
+
+      listEl.innerHTML = pendingOCRBatch.map((item, idx) => `
+        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${item.type === 'expense' ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'}">
+              ${item.type === 'expense' ? 'Pengeluaran (-)' : 'Pemasukan (+)'} • ${item.date}
+            </span>
+            <button type="button" onclick="removeOcrBatchItem(${idx})" class="text-xs text-slate-500 hover:text-rose-400 px-1.5" title="Hapus baris">✕</button>
+          </div>
+          <div class="grid grid-cols-12 gap-2">
+            <input type="text" value="${escapeHTML(item.desc)}" onchange="pendingOCRBatch[${idx}].desc = this.value"
+              class="col-span-7 rounded-xl bg-slate-900 border border-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500" />
+            <input type="number" value="${item.amount}" onchange="pendingOCRBatch[${idx}].amount = Number(this.value)"
+              class="col-span-5 rounded-xl bg-slate-900 border border-slate-800 px-2.5 py-1.5 text-xs font-extrabold text-right ${item.type === 'expense' ? 'text-rose-400' : 'text-emerald-400'} focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="text-[11px] text-slate-400">Kategori: ${escapeHTML(item.category)}</div>
+        </div>
+      `).join('');
+    }
+
+    function removeOcrBatchItem(idx) {
+      pendingOCRBatch.splice(idx, 1);
+      renderOcrBatchList();
+    }
+
+    function saveAllOcrBatch() {
+      const valid = pendingOCRBatch.filter(it => Number(it.amount) > 0);
+      if (valid.length === 0) {
+        showToast('Tidak ada transaksi valid untuk disimpan', '⚠️');
+        return;
+      }
+      transactions.unshift(...valid);
+      pendingOCRBatch = [];
+      document.getElementById('ocr-batch-box').classList.add('hidden');
+      document.getElementById('ocr-workspace').classList.add('hidden');
+      saveTransactions();
+      showToast(`${valid.length} transaksi mutasi berhasil disimpan!`);
+      switchTab('dashboard');
     }
 
     function setOcrType(type) {
@@ -998,7 +1411,7 @@
 
     function saveOcrTransaction() {
       const amount = Number(document.getElementById('ocr-amount').value);
-      const desc = document.getElementById('ocr-desc').value.trim() || 'Scan Struk';
+      const desc = document.getElementById('ocr-desc').value.trim() || 'Transaksi Screenshot';
       const category = document.getElementById('ocr-category').value;
       const date = document.getElementById('ocr-date').value || todayISO();
 
@@ -1017,7 +1430,7 @@
       });
       saveTransactions();
       document.getElementById('ocr-workspace').classList.add('hidden');
-      showToast('Transaksi hasil scan tersimpan!');
+      showToast('Transaksi & keterangan tersimpan!');
       switchTab('dashboard');
     }
 
